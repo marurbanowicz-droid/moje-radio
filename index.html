@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moje radio</title>
+<meta name="theme-color" content="#f3f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14202b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314202b'/%3E%3Ccircle cx='32' cy='38' r='5' fill='%23f0a13a'/%3E%3Cpath d='M20 32a14 14 0 0 1 24 0M12 26a24 24 0 0 1 40 0' fill='none' stroke='%23f0a13a' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f3f1ea;--card:#fffdf8;--ink:#17242f;--dim:#5a6670;--line:#d9d5c8;--acc:#a85a00;--accbg:#f0a13a;--onacc:#17242f;--bad:#a3262a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14202b;--card:#1c2b38;--ink:#eef0ea;--dim:#a3b0ba;--line:#33475a;--acc:#f5b35c;--accbg:#f0a13a;--onacc:#17242f;--bad:#ff9a94;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px calc(48px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:1.5rem;margin:0;letter-spacing:-.02em}
+h2{font-size:1.15rem;margin:0 0 4px}
+p{margin:0 0 12px}.dim{color:var(--dim);font-size:.92rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
+button.main{background:var(--accbg);color:var(--onacc);border-color:transparent;font-weight:650;width:100%}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input[type=text],input[type=search]{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+label.f{display:block;margin-bottom:12px}label.f>span{display:block;font-size:.92rem;color:var(--dim);margin-bottom:4px}
+label.o{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}
+label.o input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+fieldset{border:0;padding:0;margin:0 0 12px}
+label.f>span.row{display:flex;gap:8px;margin:0}.row>*:first-child{flex:1;min-width:0}
+ul,ol{list-style:none;margin:0;padding:0}
+.t{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 4px}
+.t b,.t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t b{font-weight:600}.t small{color:var(--dim)}
+#hits{max-height:340px;overflow:auto;margin:8px 0 12px}
+#status{border-left:4px solid var(--accbg)}#status.bad{border-left-color:var(--bad)}
+#status p:last-child{margin:0}
+a{color:var(--acc)}a.btn{display:block;text-align:center;border:1px solid var(--line);border-radius:10px;padding:10px;text-decoration:none;margin:10px 0}
+summary{cursor:pointer;padding:6px 0}code{word-break:break-all;background:var(--bg);padding:2px 5px;border-radius:5px}
+.steps{list-style:decimal;padding-left:22px}.steps li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Moje radio</h1><button id="bSet" hidden>Ustawienia</button></header>
+
+<section id="status" role="status" aria-live="polite" hidden></section>
+
+<section id="setup" hidden>
+  <h2>Ustawienia</h2>
+  <p class="dim">Dane zostają tylko w tej przeglądarce. Na każdym urządzeniu wpisujesz je raz.</p>
+  <ol class="steps dim">
+    <li>Na <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com</a> utwórz aplikację (Web API). Jako Redirect URI wklej dokładnie: <code id="redir"></code></li>
+    <li>Na <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">last.fm</a> utwórz klucz API. Jest potrzebny tylko do radia.</li>
+  </ol>
+  <label class="f"><span>Spotify Client ID</span><input type="text" id="cid" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <label class="f"><span>Last.fm API key</span><input type="text" id="lfm" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <label class="o"><input type="checkbox" id="ai"><span>Pomijaj wykonawców z listy muzyki AI<br><small class="dim">Lista społeczności: CennoxX/spotify-ai-blocker</small></span></label>
+  <button class="main" id="bSave">Zapisz</button>
+</section>
+
+<section id="login" hidden>
+  <h2>Połącz ze Spotify</h2>
+  <p class="dim">Aplikacja odczyta polubione i playlisty, utworzy prywatną playlistę z kolejką i włączy odtwarzanie.</p>
+  <button class="main" id="bLogin">Zaloguj przez Spotify</button>
+</section>
+
+<div id="app" hidden>
+  <section>
+    <label class="f" style="margin:0"><span>Graj na</span>
+      <span class="row"><select id="dev"></select><button id="bDev" type="button">Odśwież</button></span></label>
+  </section>
+
+  <section>
+    <h2>Radio utworu</h2>
+    <p class="dim">Podobne utwory, ale wyłącznie z Twoich polubionych.</p>
+    <button id="bNow" style="width:100%;margin-bottom:10px">Weź to, co teraz gra</button>
+    <input type="search" id="q" placeholder="albo szukaj w polubionych" aria-label="Szukaj w polubionych" autocomplete="off">
+    <ul id="hits"></ul>
+    <label class="f"><span>Długość</span><select id="len"><option>25</option><option selected>50</option><option>100</option></select></label>
+    <button class="main" id="bRadio" disabled>Wybierz utwór</button>
+  </section>
+
+  <section>
+    <h2>Losowo</h2>
+    <label class="f"><span>Źródło</span><select id="src"><option value="liked">Polubione utwory</option></select></label>
+    <fieldset>
+      <legend class="dim">Losowanie</legend>
+      <label class="o"><input type="radio" name="mode" value="uniq"><span>Bez powtórzeń<br><small class="dim">Każdy utwór zagra raz, w losowej kolejności</small></span></label>
+      <label class="o"><input type="radio" name="mode" value="rep"><span>Z powtórzeniami<br><small class="dim">Każdy następny utwór losowany z całości, zawsze z równą szansą (300 losowań)</small></span></label>
+    </fieldset>
+    <button class="main" id="bShuf">Losuj i graj</button>
+  </section>
+</div>
+</main>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), API="https://api.spotify.com/v1", ACC="https://accounts.spotify.com";
+const AI_URL="https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv";
+const SCOPES="user-library-read user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public";
+const REDIR=location.origin+location.pathname.replace(/index\.html$/,"");
+const REPEAT_DRAWS=300, MAX_PLAYLIST=10000, sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- pamięć przeglądarki ---------- */
+const mem={};
+const store={
+  get(k,d=null){try{const v=localStorage.getItem("mr."+k);return v==null?(mem[k]??d):JSON.parse(v)}catch{return mem[k]??d}},
+  set(k,v){mem[k]=v;try{localStorage.setItem("mr."+k,JSON.stringify(v))}catch{}},
+  del(k){delete mem[k];try{localStorage.removeItem("mr."+k)}catch{}}
+};
+
+/* ---------- komunikaty ---------- */
+function el(tag,text,props={}){const e=document.createElement(tag);if(text!=null)e.textContent=text;return Object.assign(e,props)}
+function say(nodes,bad=false){const s=$("#status");s.hidden=false;s.classList.toggle("bad",bad);
+  s.replaceChildren(...[].concat(nodes).map(n=>typeof n==="string"?el("p",n):n))}
+class Err extends Error{constructor(m,status){super(m);this.status=status}}
+let busy=false;
+async function run(fn){if(busy)return;busy=true;document.querySelectorAll("#app button").forEach(b=>b.disabled=true);
+  try{await fn()}catch(e){console.error(e);say(e instanceof Err?e.message:"Brak połączenia albo nieoczekiwany błąd: "+e.message,true)}
+  finally{busy=false;document.querySelectorAll("#app button").forEach(b=>b.disabled=false);paintSeed()}}
+
+/* ---------- logowanie (PKCE) ---------- */
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function login(){
+  const ver=b64(crypto.getRandomValues(new Uint8Array(48))),state=b64(crypto.getRandomValues(new Uint8Array(12)));
+  store.set("pkce",{ver,state});
+  const ch=b64(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ver))));
+  location.href=ACC+"/authorize?"+new URLSearchParams({client_id:store.get("cid"),response_type:"code",redirect_uri:REDIR,scope:SCOPES,state,code_challenge_method:"S256",code_challenge:ch});
+}
+async function token(params){
+  const r=await fetch(ACC+"/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:store.get("cid"),...params})});
+  if(!r.ok){if(r.status<500){store.del("tok");view()}throw new Err("Spotify odrzuciło logowanie. Zaloguj się ponownie.",r.status)}
+  const j=await r.json(),old=store.get("tok")||{};
+  store.set("tok",{a:j.access_token,r:j.refresh_token||old.r,exp:Date.now()+(j.expires_in-60)*1000});
+}
+let refreshing=null;
+async function access(){
+  const t=store.get("tok");if(!t)throw new Err("Zaloguj się do Spotify.");
+  if(Date.now()>=t.exp){refreshing??=token({grant_type:"refresh_token",refresh_token:t.r}).finally(()=>refreshing=null);await refreshing}
+  return store.get("tok").a;
+}
+async function sp(path,{method="GET",body}={},n=0){
+  const r=await fetch(path.startsWith("http")?path:API+path,{method,headers:{Authorization:"Bearer "+await access(),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  if(r.status===429&&n<5){const w=+(r.headers.get("Retry-After")||3);
+    if(w>60)throw new Err("Spotify chwilowo ogranicza liczbę zapytań. Spróbuj za "+Math.ceil(w/60)+" min.",429);
+    await sleep(w*1000+200);return sp(path,{method,body},n+1)}
+  if(r.status===401&&n<1){const t=store.get("tok");if(t)store.set("tok",{...t,exp:0});return sp(path,{method,body},n+1)}
+  if(r.status>=500&&method==="GET"&&n<2){await sleep(800);return sp(path,{method,body},n+1)}
+  if(!r.ok){let m="";try{m=(await r.json()).error?.message||""}catch{}
+    throw new Err("Spotify zwróciło błąd "+r.status+(m?": "+m:"")+".",r.status)}
+  const txt=await r.text();try{return txt?JSON.parse(txt):null}catch{return null}
+}
+
+/* ---------- biblioteka ---------- */
+// utwór: {i:id, n:tytuł, a:[[id,nazwa],...]}
+const slim=t=>t&&t.type==="track"&&t.id&&!t.is_local?{i:t.id,n:t.name,a:t.artists.map(x=>[x.id,x.name])}:null;
+async function pages(path,limit,label){
+  const out=[];let off=0,total=1;
+  while(off<total){const p=await sp(`${path}${path.includes("?")?"&":"?"}limit=${limit}&offset=${off}`);
+    total=p.total;out.push(...p.items);off+=limit;if(label)say(`${label}: ${Math.min(off,total)} z ${total}`)}
+  return out;
+}
+let likedMem=null;
+async function liked(force){
+  if(likedMem&&!force)return likedMem;
+  const head=await sp("/me/tracks?limit=50&offset=0"),sig=head.total+"|"+head.items.map(x=>x.track?.id).join();
+  const c=store.get("liked");
+  if(c&&c.sig===sig)return likedMem=c.t;
+  const raw=await pages("/me/tracks",50,"Wczytuję polubione");
+  likedMem=uniq(raw.map(x=>slim(x.track)).filter(Boolean));
+  store.set("liked",{sig,t:likedMem});return likedMem;
+}
+const uniq=l=>[...new Map(l.map(t=>[t.i,t])).values()];
+async function playlistTracks(id){return uniq((await pages(`/playlists/${id}/items`,100,"Wczytuję playlistę")).map(x=>slim(x.item||x.track)).filter(Boolean))}
+async function loadPlaylists(){
+  const me=await sp("/me"),own=store.get("made");
+  const l=(await pages("/me/playlists",50)).filter(p=>p&&(p.owner?.id===me.id||p.collaborative)&&p.id!==own);
+  const s=$("#src"),cur=s.value;s.replaceChildren(el("option","Polubione utwory",{value:"liked"}),...l.map(p=>el("option",p.name,{value:p.id})));
+  s.value=[...s.options].some(o=>o.value===cur)?cur:"liked";
+}
+
+/* ---------- filtr AI ---------- */
+let aiSet=null;
+async function aiIds(){
+  if(aiSet)return aiSet;
+  try{const r=await fetch(AI_URL);if(!r.ok)throw 0;
+    const ids=(await r.text()).split(/\r?\n/).map(l=>l.match(/,"?([A-Za-z0-9]{22})"?\s*$/)?.[1]).filter(Boolean);
+    if(ids.length<100)throw 0;store.set("ai",ids.join(""));return aiSet=new Set(ids);
+  }catch{const s=store.get("ai");return s?aiSet=new Set(s.match(/.{22}/g)):null}
+}
+async function dropAI(list){
+  if(!store.get("aiOn",true))return{list,notes:[]};
+  const ids=await aiIds();
+  if(!ids)return{list,notes:[el("p","Uwaga: nie udało się pobrać listy AI, więc filtr tym razem nie zadziałał.")]};
+  const out=list.filter(t=>t.a.some(a=>ids.has(a[0])));
+  if(!out.length)return{list,notes:[]};
+  const d=el("details");d.append(el("summary",`Filtr AI pominął: ${out.length}`),...out.slice(0,200).map(t=>el("div",label(t),{className:"dim"})));
+  return{list:list.filter(t=>!t.a.some(a=>ids.has(a[0]))),notes:[d]};
+}
+
+/* ---------- losowanie ---------- */
+function rnd(n){const lim=Math.floor(2**32/n)*n,b=new Uint32Array(1);do crypto.getRandomValues(b);while(b[0]>=lim);return b[0]%n}
+function shuffle(l){const a=l.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const draw=(l,n)=>Array.from({length:n},()=>l[rnd(l.length)]);
+// losowa kolejność, w której większa waga = większa szansa na wcześniejsze miejsce
+const weighted=l=>l.map(x=>({...x,k:Math.log((rnd(2**32-1)+1)/2**32)/x.w})).sort((a,b)=>b.k-a.k);
+
+/* ---------- radio ---------- */
+const plain=s=>s.toLowerCase().replace(/ł/g,"l").normalize("NFD").replace(/\p{M}/gu,"").replace(/&/g," and ").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const title=s=>plain(s.replace(/\s+-\s+.*$/,"").replace(/[([].*?[)\]]/g," ").replace(/\s(feat|ft)\.?\s.*$/i,""))||plain(s);
+const key=(a,n)=>plain(a)+"|"+title(n);
+const label=t=>t.a.map(x=>x[1]).join(", ")+" – "+t.n;
+async function fm(method,p){
+  const r=await fetch("https://ws.audioscrobbler.com/2.0/?"+new URLSearchParams({method,api_key:store.get("lfm"),format:"json",autocorrect:1,...p}));
+  let j={};try{j=await r.json()}catch{}
+  if(j.error===10||j.error===26)throw new Err("Last.fm odrzucił klucz API. Sprawdź go w Ustawieniach.");
+  if(j.error===6)return null;                       // Last.fm nie zna utworu lub wykonawcy
+  if(j.error||!r.ok)throw new Err("Last.fm nie odpowiada poprawnie. Spróbuj za chwilę.");
+  return j;
+}
+const arr=x=>x?[].concat(x):[];
+const simTracks=async t=>arr((await fm("track.getSimilar",{artist:t.a[0][1],track:t.n.replace(/\s+-\s+.*$/,""),limit:250}))?.similartracks?.track);
+async function radio(seed,pool,len){
+  const byTrack=new Map(),byArtist=new Map();
+  for(const t of pool)for(const a of t.a){
+    const k=key(a[1],t.n);if(!byTrack.has(k))byTrack.set(k,t);
+    const p=plain(a[1]);if(!byArtist.has(p))byArtist.set(p,[]);byArtist.get(p).push(t)}
+  const seedKeys=new Set(seed.a.map(a=>key(a[1],seed.n))),score=new Map();
+  const add=(t,w)=>{if(t.i===seed.i||t.a.some(a=>seedKeys.has(key(a[1],t.n))))return;if(w>(score.get(t.i)?.w||0))score.set(t.i,{t,w})};
+  const fromSim=(list,f)=>{const top=Math.max(...list.map(s=>+s.match||0),1e-9);
+    for(const s of list){const t=byTrack.get(key(s.artist?.name||"",s.name));if(t)add(t,f*(.15+.85*(+s.match||0)/top))}};
+  say("Szukam podobnych utworów…");
+  const [st,sa]=await Promise.all([simTracks(seed),fm("artist.getSimilar",{artist:seed.a[0][1],limit:250})]);
+  fromSim(st,1);
+  const near=[...score.values()].sort((a,b)=>b.w-a.w).slice(0,8);
+  for(const l of await Promise.all(near.map(x=>simTracks(x.t))))fromSim(l,.5);
+  for(const a of seed.a)for(const t of byArtist.get(plain(a[1]))||[])add(t,.45);
+  for(const s of arr(sa?.similarartists?.artist))for(const t of byArtist.get(plain(s.name))||[])add(t,.4*(+s.match||0));
+  // ten sam utwór w kilku wydaniach liczy się raz; najpierw maks. 4 utwory wykonawcy, potem reszta
+  const seen=new Set(),per=new Map(),first=[],rest=[];
+  for(const x of weighted([...score.values()].filter(x=>x.w>0))){
+    const k=key(x.t.a[0][1],x.t.n);if(seen.has(k))continue;seen.add(k);
+    const a=x.t.a[0][0],c=per.get(a)||0;per.set(a,c+1);(c<4?first:rest).push(x.t)}
+  return [...first,...rest].slice(0,len);
+}
+
+/* ---------- odtwarzanie ---------- */
+async function devices(){
+  const l=(await sp("/me/player/devices")).devices.filter(d=>d.id),s=$("#dev"),cur=s.value||store.get("dev");
+  s.replaceChildren(...l.map(d=>el("option",d.name+(d.is_restricted?" (tylko ręcznie w Spotify)":d.is_active?" (aktywne)":""),{value:d.id})));
+  if(!l.length)s.append(el("option","Brak – otwórz Spotify na urządzeniu",{value:""}));
+  const act=l.find(d=>d.is_active);if(l.some(d=>d.id===cur))s.value=cur;else if(act)s.value=act.id;
+  return l;
+}
+async function start(name,list,notes){
+  const uris=list.map(t=>"spotify:track:"+t.i).slice(0,MAX_PLAYLIST),old=store.get("made");
+  const pl=await sp("/me/playlists",{method:"POST",body:{name,public:false,description:"Kolejka utworzona przez Moje radio"}});
+  for(let i=0;i<uris.length;i+=100){say(`Układam kolejkę: ${Math.min(i+100,uris.length)} z ${uris.length}`);
+    await sp(`/playlists/${pl.id}/items`,{method:"POST",body:{uris:uris.slice(i,i+100)}})}
+  store.set("made",pl.id);
+  let ok=false,why="",mixed=false;
+  try{
+    const all=await devices(),d=all.find(x=>x.id===$("#dev").value);
+    if(!d)why="Nie widzę żadnego urządzenia.";
+    else if(d.is_restricted)why=`„${d.name}” nie przyjmuje poleceń od aplikacji.`;
+    else{
+      const q="device_id="+encodeURIComponent(d.id);store.set("dev",d.id);
+      const go=()=>sp("/me/player/play?"+q,{method:"PUT",body:{context_uri:"spotify:playlist:"+pl.id,offset:{position:0}}});
+      try{await go()}catch(e){if(![404,500,502,503].includes(e.status))throw e;await sleep(1500);await go()}
+      ok=true;
+      // własne mieszanie Spotify musi być wyłączone, inaczej zmieni ułożoną kolejność
+      mixed=true;
+      for(let i=0;i<3&&mixed;i++){await sleep(900);
+        try{await sp("/me/player/shuffle?state=false&"+q,{method:"PUT"});await sleep(600);
+          const s=await sp("/me/player");mixed=!s||!!(s.shuffle_state||s.smart_shuffle)}catch{}}
+    }
+  }catch(e){why=e.message}
+  if(old&&old!==pl.id)try{await sp("/me/library?uris="+encodeURIComponent("spotify:playlist:"+old),{method:"DELETE"})}catch(e){notes.push(el("p","Nie udało się usunąć poprzedniej playlisty z kolejką. Możesz ją usunąć w Spotify."))}
+  const link=el("a","Otwórz kolejkę w Spotify",{className:"btn",href:"https://open.spotify.com/playlist/"+pl.id,target:"_blank",rel:"noopener"});
+  const det=el("details");det.append(el("summary",`Pokaż kolejkę (${uris.length})`),...list.slice(0,300).map((t,i)=>el("div",`${i+1}. ${label(t)}`,{className:"dim"})));
+  say([ok?`Gra: ${name}`:`Kolejka „${name}” jest gotowa, ale nie włączyła się sama. ${why} Otwórz ją w Spotify, wybierz urządzenie i włącz od pierwszego utworu z wyłączonym losowaniem.`,
+    ...(mixed?["Sprawdź w Spotify, czy ikona losowania jest wyłączona. Inaczej zmieni ono tę kolejność."]:[]),...notes,link,det],!ok);
+  $("#status").scrollIntoView({block:"nearest"});
+}
+
+/* ---------- interfejs ---------- */
+let seed=null;
+function paintSeed(){const b=$("#bRadio");b.disabled=busy||!seed;b.textContent=seed?"Włącz radio: "+seed.n:"Wybierz utwór"}
+function pick(t){seed=t;$("#hits").replaceChildren();$("#q").value=label(t);paintSeed()}
+let qT;$("#q").oninput=()=>{seed=null;paintSeed();clearTimeout(qT);qT=setTimeout(search,200)};
+async function search(){
+  const q=plain($("#q").value);if(q.length<2)return $("#hits").replaceChildren();
+  if(!likedMem)await run(async()=>{await liked();$("#status").hidden=true});
+  if(!likedMem||plain($("#q").value)!==q||seed)return;
+  const w=q.split(" "),h=likedMem.filter(t=>{const s=plain(label(t));return w.every(x=>s.includes(x))}).slice(0,30);
+  $("#hits").replaceChildren(...(h.length?h.map(t=>{const li=el("li"),b=el("button",null,{className:"t",type:"button"});
+    b.append(el("b",t.n),el("small",t.a.map(x=>x[1]).join(", ")));b.onclick=()=>pick(t);li.append(b);return li}):[el("li","Nie ma takiego utworu w polubionych.",{className:"dim"})]));
+}
+$("#bNow").onclick=()=>run(async()=>{const s=await sp("/me/player"),t=slim(s?.item);
+  if(!t)throw new Err("Spotify niczego teraz nie odtwarza.");pick(t);$("#status").hidden=true});
+$("#bRadio").onclick=()=>run(async()=>{
+  const s=seed;if(!s)return;
+  if(!store.get("lfm"))throw new Err("Radio wymaga klucza Last.fm. Wpisz go w Ustawieniach.");
+  const {list:pool,notes}=await dropAI(await liked(true)),len=+$("#len").value;
+  const l=await radio(s,pool,len-1);
+  if(!l.length)throw new Err("Nie znalazłem w polubionych nic podobnego do tego utworu. Spróbuj od innego.");
+  if(l.length<len-1)notes.unshift(el("p",`Pasujących polubionych jest tylko ${l.length}. Nie dokładam przypadkowych.`));
+  const own=pool.some(t=>t.i===s.i); // zaczyna od wybranego utworu tylko, jeśli jest w polubionych
+  await start("Radio: "+s.n,own?[s,...l]:l,notes)});
+$("#bShuf").onclick=()=>run(async()=>{
+  const v=$("#src").value,nm=$("#src").selectedOptions[0].textContent,rep=document.querySelector("[name=mode]:checked").value==="rep";
+  const {list,notes}=await dropAI(v==="liked"?await liked(true):await playlistTracks(v));
+  if(!list.length)throw new Err("W tym źródle nie ma utworów do zagrania.");
+  if(!rep&&list.length>MAX_PLAYLIST)notes.unshift(el("p",`Kolejka mieści ${MAX_PLAYLIST} utworów, wylosowanych z ${list.length}.`));
+  await start("Losowo: "+nm,rep?draw(list,REPEAT_DRAWS):shuffle(list).slice(0,MAX_PLAYLIST),notes)});
+$("#bDev").onclick=()=>run(devices);
+$("#dev").onchange=e=>store.set("dev",e.target.value);
+document.querySelectorAll("[name=mode]").forEach(r=>{r.checked=r.value===store.get("mode","uniq");r.onchange=()=>store.set("mode",r.value)});
+$("#bSet").onclick=()=>{const s=$("#setup");s.hidden=!s.hidden};
+$("#bSave").onclick=()=>{
+  const c=$("#cid").value.trim();if(!/^[0-9a-f]{32}$/i.test(c))return say("Client ID powinien mieć 32 znaki (cyfry i litery a–f).",true);
+  if(c!==store.get("cid")){store.del("tok");store.set("cid",c)}
+  store.set("lfm",$("#lfm").value.trim());store.set("aiOn",$("#ai").checked);$("#setup").hidden=true;$("#status").hidden=true;view()};
+$("#bLogin").onclick=login;
+function view(){
+  const c=store.get("cid"),t=store.get("tok");
+  $("#redir").textContent=REDIR;$("#cid").value=c||"";$("#lfm").value=store.get("lfm")||"";$("#ai").checked=store.get("aiOn",true);
+  $("#bSet").hidden=!c;if(!c)$("#setup").hidden=false;$("#login").hidden=!c||!!t;$("#app").hidden=!t;
+  if(t)run(async()=>{await devices();await loadPlaylists()});
+}
+(async()=>{
+  const p=new URLSearchParams(location.search);
+  if(p.has("code")||p.has("error")){
+    const k=store.get("pkce");store.del("pkce");history.replaceState(null,"",REDIR);
+    if(p.has("error")||!k||p.get("state")!==k.state)say("Logowanie przerwane. Spróbuj jeszcze raz.",true);
+    else try{await token({grant_type:"authorization_code",code:p.get("code"),redirect_uri:REDIR,code_verifier:k.ver})}catch(e){say(e.message,true)}
+  }
+  view();
+})();
+</script>
+</body>
+</html>
